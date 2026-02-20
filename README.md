@@ -1,6 +1,7 @@
-# Modelling part of Manoim-Wolkowitz, Tunc et al.
+# Modelling part of Manoim-Wolkowitz, Tunc et al. 2026
 
 This repository includes the code for the mushroom body model used for investigating the role of lateral Kenyon cell - Kenyon cell interactions in mediating efficiency and specificity of learning.
+Published paper can be found under: https://doi.org/10.1016/j.cub.2026.01.014
 
 ## Repository structure
 
