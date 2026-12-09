@@ -157,7 +157,7 @@ else:
     modelparams = {'nKCs': nKCs, 'tauKCdec': tauKCdec, 'tauinp': tauinp, 'tauadapt': tauadapt, 'tauinh': tauinh,
                    'adaptscale': adaptscale, 'inhscale': inhscale[0,1], 'inhscale_oe': inhscale_oe[0,1], 'infp': infp, 'slf': slf,
                    'bline': bline, 'dt': dt, 'prr': prr, 'pur': pur, 'n_str': n_str}
-    sdir = r'../../data/model_related/odor_activity_dists'
+    sdir = r'../data/model_related/odor_activity_dists'
     if not os.path.exists(sdir):
         os.makedirs(sdir)
     np.savez(os.path.join(sdir, sname), modelparams=modelparams, resps=resps)
