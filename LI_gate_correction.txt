@@ -1,0 +1,172 @@
+LATERAL INHIBITION GATE: DT DEPENDENCE AND THE CORRECTION ON THIS BRANCH (inhibition_corrected)
+=====================================================================================================
+
+Branches
+--------
+* master (default): the code as published with Manoim-Wolkowitz, Tunc et al. 2026
+  (https://doi.org/10.1016/j.cub.2026.01.014). All figures of the paper were made with it.
+* inhibition_corrected (this branch): identical to master except for one line per simulation script (section 1), so that
+  the simulations use the lateral inhibition gate of the fitted model. This file explains why and how.
+
+
+1. What changes on this branch
+------------------------------
+In every simulation script, directly after the time step is defined (dt = 0.01), the time step of the fit is defined and the
+inflection point of the activity-dependent inhibition sigmoid is shifted:
+
+    sf_fit = 30  # sampling frequency (Hz) of the imaging data the model was fitted to (sf in fit_rate_model_to_data.py)
+    dt_fit = 1 / sf_fit  # time step of the fit
+    infp = infp + slf * np.log(dt_fit / dt)  # effective gate of the fit at the simulation dt
+
+Scripts:
+* rate_model_get_summed_KC_activity_different_model_variants.py
+* learning_rate_screening_mbon_normalized.py
+* inter_odor_activity_correlation_sparseness.py
+* rate_model_odor_stimulation_activity_histograms.py
+
+Unchanged:
+* fit_rate_model_to_data.py: the fit runs at dt = 1/30 s, where the shift is zero. The fitted parameters (fit file
+  model_fit_normfac_3.885.npz) are the same on both branches.
+* plot_valences_normalized_mbon.py, plot_correlation_different_overlaps.py: they only plot the saved simulation outputs.
+* The function modules (KC_population_calcium_rate_model_functions.py, fit_functions.py).
+
+With the fitted parameters and dt = 0.01 s this gives infp = 1.282 + 0.168 * ln((1/30) / 0.01) = 1.484.
+The fit time step dt_fit = 1/30 s is the sampling interval of the imaging data (sf = 30 Hz in fit_rate_model_to_data.py).
+
+
+2. The problem
+--------------
+In the lobe of the WT and OE models, the lateral inhibition variable h is updated in two parts per time step (Eq. 3 of the paper;
+code: inh[i + 1] = inhibition_dynamics(...) * activity_dependent_inhibition_modulation_sigmoidal(...)):
+
+    (a) Euler step:  h_tmp = h + (u - h) * dt / tauinh     relax towards the input u by the fraction dt/tauinh of the gap
+    (b) gate:        h_new = s(x) * h_tmp                   multiply the result by the sigmoid
+
+    s(x) = 1 / (1 + exp(-(infp - x) / slf))
+
+u is the inhibitory input from the other KCs (inhibition factor times their activity), x the KC's own lobe activity. s decreases
+with x: 1 = full inhibition, 0 = none.
+
+The Euler step (a) is scaled by dt; the gate (b) is not. It multiplies h at full strength once per step. With a smaller dt there
+are more steps per second: each step adds less input, but the gate removes the same fraction of h as before, more often. The
+inhibition reached for a given activity therefore depends on dt.
+
+
+3. Derivation: steady state for constant x and u
+------------------------------------------------
+Write s = 1 / (1 + g), with g(x) = exp((x - infp) / slf), and a = dt / tauinh.
+
+Insert (a) into (b):                          h_new = s * (h + (u - h) * a)
+Group the h terms:                            h_new = s * (h * (1 - a) + u * a)
+Steady state, h_new = h:                      h = s * (h * (1 - a) + u * a)
+h terms to the left:                          h * (1 - s * (1 - a)) = s * u * a
+Divide both sides by s:                       h * (1/s - 1 + a) = u * a
+Use 1/s - 1 = g:                              h = u * a / (g + a)
+Divide numerator and denominator by a:        h = u / (1 + g / a) = u / (1 + g * tauinh / dt)
+
+The factor tauinh / dt can be merged into the exponential of g, because any positive number c can be written as c = exp(ln c),
+and exp(p) * exp(q) = exp(p + q):
+
+    g * tauinh / dt = exp((x - infp) / slf) * exp(ln(tauinh / dt))
+                    = exp((x - infp + slf * ln(tauinh / dt)) / slf)
+
+Hence
+
+    h* = u / (1 + exp((x - infp_eff) / slf)),     infp_eff = infp - slf * ln(tauinh / dt)
+
+The steady-state gate is exactly a sigmoid of the same form and slope as s, with its inflection point shifted to the left by
+slf * ln(tauinh / dt). dt enters only through this shift.
+
+
+4. Numbers for the published model
+----------------------------------
+Fitted parameters (fittedpars_WT): tauinh = 1.005, infp = 1.282, slf = 0.168.
+
+                                        dt        slf * ln(tauinh / dt)    infp_eff
+    reported / plotted sigmoid          -         -                        1.282
+    model fit (fit_rate_model_to_data)  1/30 s    0.572                    0.710
+    simulations (all other scripts)     0.01 s    0.774                    0.508
+
+The data constrain the gate only as it acts in the fit (0.71). On master the simulations gate the inhibition at a lower
+activity (0.51), i.e. KCs escape the inhibition at a lower activity than in the fitted model. The reported inflection point and the
+plotted sigmoid (Figure S1 F; fit_rate_model_to_data.py, section "Plot the sigmoidal") describe the per-step factor s, not the effective gate,
+on both branches.
+
+
+5. Why the correction shifts infp
+---------------------------------
+Shifting infp by slf * ln(dt_fit / dt), with dt_fit = 1/30 s, gives
+
+    infp_eff = infp + slf * ln(dt_fit / dt) - slf * ln(tauinh / dt) = infp - slf * ln(tauinh / dt_fit) = 0.710
+
+for every dt and every activity x: the steady-state gate of the simulation is identical to that of the fit (numerically, the
+largest deviation is ~1e-13, i.e. rounding). The sigmoid keeps its shape and slope.
+
+Alternatives that rescale the per-step factor s by dt do worse:
+
+* s * dt / tauinh or s * tauinh / dt: the factor is applied every step and compounds. The first removes nearly all inhibition
+  (steady-state h / u ~ 1e-3 at dt = 1/30 s, ~1e-4 at dt = 0.01 s), the second exceeds 1 (up to ~100 per step) and lets h diverge.
+  For a per-step factor, dt has to scale its deviation from 1 (as in an Euler step, 1 - k * dt), not the factor itself.
+
+* s ** (dt / dt_fit): this keeps the product of the per-step factors per unit time fixed, as if the gate were an isolated
+  decay. The steady state, however, is a balance between the gate and the Euler step (a), and depends on a * s / (1 - s), not on
+  ln s. The exponent is exact where s is close to 1 (low activity) and gives more inhibition than the fit at high activity; the
+  steady-state gate is then no longer a sigmoid, and no parameter shift can remove that distortion. Size with the fitted parameters:
+  inflection 0.712 instead of 0.710, largest deviation 0.009 (dt = 0.01 s) to 0.013 (dt = 0.001 s) in h / u, ~1 % of the maximum.
+
+Continuous-time limit (dt -> 0). With the shift, 1 - s ~ (dt / dt_fit) * exp((x - infp) / slf), so the update converges to
+
+    dh/dt = (u - h) / tauinh - k(x) * h,     k(x) = exp((x - infp) / slf) / dt_fit
+
+whose steady state is u / (1 + (tauinh / dt_fit) * exp((x - infp) / slf)), the sigmoid with inflection point 0.71. Without the
+shift (master), the update has no continuous limit: for dt -> 0, h -> 0 wherever s < 1.
+
+
+6. Limits of the correction
+---------------------------
+* The derivation is exact for the steady state of one KC at constant activity. In the simulations, x varies over time and the gated
+  inhibition feeds back on it. The transient dynamics at dt = 0.01 s differ from those at dt = 1/30 s under any correction (an Euler
+  step with dt / tauinh = 0.033 is not a small-step approximation). The correction restores the fitted steady-state gate, not the
+  fitted dynamics in every detail.
+* The construction of Eq. 3 is kept. A model without the dt dependence would apply the sigmoid to the inhibitory input of each KC
+  instead of to h; its parameters would need to be refitted, which this branch does not do.
+
+
+7. Effect on the published results
+----------------------------------
+rate_model_get_summed_KC_activity_different_model_variants.py, learning_rate_screening_mbon_normalized.py and
+inter_odor_activity_correlation_sparseness.py were run on both branches with the same seeds and instances (20 model instances, one
+run per setting):
+
+* KD and VI do not contain the gate and are identical on both branches.
+* WT and OE become slightly sparser (CS+ sparseness: WT ~0.931 -> ~0.943, OE ~0.950 -> ~0.961) and slightly less correlated:
+
+      overlap   WT                 OE
+      random    -0.0009 -> -0.0041  -0.0050 -> -0.0066
+      0.3        0.0460 ->  0.0400   0.0343 ->  0.0256
+      0.4        0.0664 ->  0.0585   0.0505 ->  0.0392
+
+* Discrimination is about equal or slightly better. Final V(CS+) - V(CS-), lowest / highest learning rate (0.05 / 0.25):
+
+      overlap   WT                            OE
+      0.3       0.274 / 0.454 -> 0.272 / 0.459   0.294 / 0.464 -> 0.302 / 0.472
+      0.4       0.266 / 0.444 -> 0.264 / 0.449   0.287 / 0.456 -> 0.298 / 0.467
+
+  The ranking OE > WT > KD, VI is unchanged at every learning rate.
+* Pairwise comparisons (one-way ANOVA with Tukey's HSD; significance levels as in the paper, p <= 0.05, 0.01, 0.0001): no
+  comparison loses significance or drops a significance level. Some become stronger: sparseness VI vs WT (adjusted p 0.014-0.104
+  -> < 0.0001 at all overlaps, CS+ and CS-) and correlation at 30 % overlap, KD vs WT (0.022 -> 0.006), KD vs OE (0.003 -> 0.0004)
+  and KD vs VI (0.055 -> 0.044). The p-values before the correction are those of the code on master rerun as published; they differ somewhat from those in Table S1 of the paper, with the same qualitative results.
+  The values come from a single run (one set of seeds) and should not be over-read.
+* rate_model_odor_stimulation_activity_histograms.py (Figure S3 E) was not rerun.
+
+All changes go in the direction of the published conclusions; no qualitative result changes.
+
+
+8. Running this branch
+----------------------
+The run order is the same as in the README. Outputs are saved under the same names as on master:
+* rate_model_get_summed_KC_activity_different_model_variants.py, learning_rate_screening_mbon_normalized.py and
+  inter_odor_activity_correlation_sparseness.py overwrite the outputs of the other branch.
+* rate_model_odor_stimulation_activity_histograms.py loads an existing output file instead of simulating. Delete or move
+  data/model_related/odor_activity_dists/ before running it after switching branches.

@@ -28,6 +28,9 @@ nKCs = int(nKCs)
 
 # Remaining parameters not fitted to any data (mostly learning-related)
 dt = 0.01  # time step
+sf_fit = 30  # sampling frequency (Hz) of the imaging data the model was fitted to (sf in fit_rate_model_to_data.py)
+dt_fit = 1 / sf_fit  # time step of the fit
+infp = infp + slf * np.log(dt_fit / dt)  # effective gate of the fit at the simulation dt
 # Adjust noise strength to time constant
 n_str = n_str * np.sqrt(2 / tauKCdec * dt)
 inhscale = np.ones([nKCs, nKCs])  # lateral inhibition connectivity matrix between KCs.

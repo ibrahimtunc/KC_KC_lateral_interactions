@@ -30,6 +30,9 @@ nKCs = int(nKCs)
 taudan = 2  # dopaminergic neuron time constant in s -> making this longer makes pragmatically sense because it leads to
               # a larger learning window. It is also biologically much more plausible.
 dt = 0.01  # time step this should be sufficient actually
+sf_fit = 30  # sampling frequency (Hz) of the imaging data the model was fitted to (sf in fit_rate_model_to_data.py)
+dt_fit = 1 / sf_fit  # time step of the fit
+infp = infp + slf * np.log(dt_fit / dt)  # effective gate of the fit at the simulation dt
 # Adjust noise strength to time constant
 n_str = n_str * np.sqrt(2 / tauKCdec * dt)
 # Generate the inhibition connectivity matrix
