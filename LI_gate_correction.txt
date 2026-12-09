@@ -5,8 +5,9 @@ Branches
 --------
 * master (default): the code as published with Manoim-Wolkowitz, Tunc et al. 2026
   (https://doi.org/10.1016/j.cub.2026.01.014). All figures of the paper were made with it.
-* inhibition_corrected (this branch): identical to master except for one line per simulation script (section 1), so that
-  the simulations use the lateral inhibition gate of the fitted model. This file explains why and how.
+* inhibition_corrected (this branch): identical to master except for the shift of the inflection point in the simulation scripts
+  (section 1), so that the simulations use the lateral inhibition gate of the fitted model, and branch-specific output paths
+  (section 8). This file explains why and how.
 
 
 1. What changes on this branch
@@ -27,7 +28,8 @@ Scripts:
 Unchanged:
 * fit_rate_model_to_data.py: the fit runs at dt = 1/30 s, where the shift is zero. The fitted parameters (fit file
   model_fit_normfac_3.885.npz) are the same on both branches.
-* plot_valences_normalized_mbon.py, plot_correlation_different_overlaps.py: they only plot the saved simulation outputs.
+* plot_valences_normalized_mbon.py, plot_correlation_different_overlaps.py: they only plot the saved simulation outputs (only
+  their input and output paths differ, section 8).
 * The function modules (KC_population_calcium_rate_model_functions.py, fit_functions.py).
 
 With the fitted parameters and dt = 0.01 s this gives infp = 1.282 + 0.168 * ln((1/30) / 0.01) = 1.484.
@@ -114,12 +116,25 @@ Alternatives that rescale the per-step factor s by dt do worse:
   steady-state gate is then no longer a sigmoid, and no parameter shift can remove that distortion. Size with the fitted parameters:
   inflection 0.712 instead of 0.710, largest deviation 0.009 (dt = 0.01 s) to 0.013 (dt = 0.001 s) in h / u, ~1 % of the maximum.
 
-Continuous-time limit (dt -> 0). With the shift, 1 - s ~ (dt / dt_fit) * exp((x - infp) / slf), so the update converges to
+Continuous-time limit (dt -> 0): does the simulation approach a fixed model when dt is made smaller?
 
-    dh/dt = (u - h) / tauinh - k(x) * h,     k(x) = exp((x - infp) / slf) / dt_fit
+* With the shift: the shift by slf * ln(dt_fit / dt) inside the sigmoid equals a factor dt / dt_fit on its exponential, so the
+  per-step gate is
 
-whose steady state is u / (1 + (tauinh / dt_fit) * exp((x - infp) / slf)), the sigmoid with inflection point 0.71. Without the
-shift (master), the update has no continuous limit: for dt -> 0, h -> 0 wherever s < 1.
+      s = 1 / (1 + k(x) * dt),     k(x) = exp((x - infp) / slf) / dt_fit
+
+  For small dt, s ~ 1 - k(x) * dt: each step removes the fraction k(x) * dt of h, i.e. inhibition is removed at the rate k(x) per
+  second, independent of dt. Together with step (a), the update is then an Euler step of
+
+      dh/dt = (u - h) / tauinh - k(x) * h
+
+  (inhibition relaxes towards its input with time constant tauinh and is removed at an activity-dependent rate k(x)). Its steady
+  state, h = u / (1 + tauinh * k(x)), is a sigmoid in x with inflection point infp - slf * ln(tauinh / dt_fit) = 0.71, the gate of
+  the fit.
+
+* Without the shift (master): s does not depend on dt, so each step removes the same fraction 1 - s of h, and there are 1 / dt
+  steps per second. The removal per second grows without bound as dt -> 0 (e.g. s = 0.9 at dt = 0.01 s multiplies h by
+  0.9^100 ~ 3e-5 per second from the gate alone), so h -> 0 wherever s < 1. The model changes with every dt and no ODE describes it.
 
 
 6. Limits of the correction
@@ -128,8 +143,6 @@ shift (master), the update has no continuous limit: for dt -> 0, h -> 0 wherever
   inhibition feeds back on it. The transient dynamics at dt = 0.01 s differ from those at dt = 1/30 s under any correction (an Euler
   step with dt / tauinh = 0.033 is not a small-step approximation). The correction restores the fitted steady-state gate, not the
   fitted dynamics in every detail.
-* The construction of Eq. 3 is kept. A model without the dt dependence would apply the sigmoid to the inhibitory input of each KC
-  instead of to h; its parameters would need to be refitted, which this branch does not do.
 
 
 7. Effect on the published results
@@ -165,8 +178,13 @@ All changes go in the direction of the published conclusions; no qualitative res
 
 8. Running this branch
 ----------------------
-The run order is the same as in the README. Outputs are saved under the same names as on master:
-* rate_model_get_summed_KC_activity_different_model_variants.py, learning_rate_screening_mbon_normalized.py and
-  inter_odor_activity_correlation_sparseness.py overwrite the outputs of the other branch.
-* rate_model_odor_stimulation_activity_histograms.py loads an existing output file instead of simulating. Delete or move
-  data/model_related/odor_activity_dists/ before running it after switching branches.
+The run order is the same as in the README. All scripts except fit_rate_model_to_data.py save and load their outputs with the
+suffix _inhibition_corrected (variable outsfx at the top of each script), so the outputs of the two branches do not overwrite each
+other:
+* data/model_related/fit_results/MBON_sigmoid_tuning_noisy_inhibition_corrected.npz
+* data/model_related/learning_rate_simulations_inhibition_corrected/
+* data/model_related/overlap_correlation_sparseness_inhibition_corrected/
+* data/model_related/odor_activity_dists_inhibition_corrected/
+* figures_inhibition_corrected/
+The fit (fit_rate_model_to_data.py: data/model_related/fit_results/model_fit_normfac_3.885.npz and its figures in figures/) is
+shared by both branches.

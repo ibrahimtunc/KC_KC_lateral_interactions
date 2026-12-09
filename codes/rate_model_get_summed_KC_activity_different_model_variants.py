@@ -12,6 +12,7 @@ rng = np.random.default_rng(666) # Set random seed
 
 # Get the MBON drive for the different model variants and save the results for further tuning of the MBON sigmoid transformation.
 n_inps = 20 # Number of different input scaling cases for the model to average over
+outsfx = '_inhibition_corrected'  # suffix of the output folders and files of this branch, keeps them apart from master
 
 # Load the fit parameters
 fitparams = np.load(r'../data/model_related/fit_results/model_fit_normfac_3.885.npz')
@@ -131,6 +132,6 @@ sdir = r'../data/model_related/fit_results'
 if not os.path.exists(sdir):
     os.makedirs(sdir)
 
-np.savez(os.path.join(sdir, 'MBON_sigmoid_tuning_noisy.npz'), modelparams=modelparams, calon=calon, caloff=caloff,
+np.savez(os.path.join(sdir, f'MBON_sigmoid_tuning_noisy{outsfx}.npz'), modelparams=modelparams, calon=calon, caloff=caloff,
                                                               inon=inon, inoff=inoff, inmon=inmon, inmoff=inmoff,
                                                               inoeon=inoeon, inoeoff=inoeoff)

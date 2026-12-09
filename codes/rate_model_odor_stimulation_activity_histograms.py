@@ -12,6 +12,7 @@ import itertools as it
 rng = np.random.default_rng(420) # Set random seed
 
 extensions = ['png', 'pdf'] # Figure save extensions
+outsfx = '_inhibition_corrected'  # suffix of the output folders and files of this branch, keeps them apart from master
 # Initialize model parameter values
 # ----------------------------------
 
@@ -28,7 +29,7 @@ nKC_per_avg = 100 # Number of KCs to average over per each simulation
 
 
 # Simulation save directory
-sdir = r'../data/model_related/odor_activity_dists'
+sdir = r'../data/model_related/odor_activity_dists' + outsfx
 if not os.path.exists(sdir):
     os.makedirs(sdir)
 sname = f'baseline_and_steady_odor_response_n_iter_{n_inps}.npz' # Simulation save name
@@ -157,7 +158,7 @@ else:
     modelparams = {'nKCs': nKCs, 'tauKCdec': tauKCdec, 'tauinp': tauinp, 'tauadapt': tauadapt, 'tauinh': tauinh,
                    'adaptscale': adaptscale, 'inhscale': inhscale[0,1], 'inhscale_oe': inhscale_oe[0,1], 'infp': infp, 'slf': slf,
                    'bline': bline, 'dt': dt, 'prr': prr, 'pur': pur, 'n_str': n_str}
-    sdir = r'../data/model_related/odor_activity_dists'
+    sdir = r'../data/model_related/odor_activity_dists' + outsfx
     if not os.path.exists(sdir):
         os.makedirs(sdir)
     np.savez(os.path.join(sdir, sname), modelparams=modelparams, resps=resps)
@@ -185,7 +186,7 @@ for i in range(4):
 
 # PLOTTING
 # --------
-fsd = r'../figures'
+fsd = r'../figures' + outsfx
 
 if not os.path.exists(fsd):
     os.makedirs(fsd)

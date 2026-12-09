@@ -9,12 +9,13 @@ import scipy.stats as st
 
 # Plot the correlation of the KD model with different overlaps
 extensions = ['png', 'pdf'] # Figure save extension
-fsd = r'../figures'
+outsfx = '_inhibition_corrected'  # suffix of the output folders and files of this branch, keeps them apart from master
+fsd = r'../figures' + outsfx
 if not os.path.exists(fsd):
     os.makedirs(fsd)
 
 # Load data
-ldir = r'../data/model_related/overlap_correlation_sparseness'
+ldir = r'../data/model_related/overlap_correlation_sparseness' + outsfx
 files = os.listdir(ldir)
 overlaps = ['.'.join(f.split('.')[:-1]).split('_')[-1] for f in files if f.endswith('.csv')]
 avg_std_ovrlps = np.zeros([len(overlaps), 2])

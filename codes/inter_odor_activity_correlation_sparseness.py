@@ -17,6 +17,7 @@ rng = np.random.default_rng(666)  # Set random seed
 
 n_instances = 20 # Number of model instances
 extensions = ['pdf', 'png'] # Figure save extension
+outsfx = '_inhibition_corrected'  # suffix of the output folders and files of this branch, keeps them apart from master
 
 # Load the fit parameters
 fitparams = np.load(r'../data/model_related/fit_results/model_fit_normfac_3.885.npz')
@@ -262,7 +263,7 @@ for p_overlap, figname in zip(p_overlaps, fignames):
     print(st.ttest_rel(dfrspars[dfrspars.Model=='WT']['Sparseness'], dfrspars[dfrspars.Model=='VI']['Sparseness']))
 
     # Bring ALL the dataframes together to save them
-    sdir = r'../data/model_related/overlap_correlation_sparseness'
+    sdir = r'../data/model_related/overlap_correlation_sparseness' + outsfx
     if not os.path.exists(sdir):
         os.makedirs(sdir)
 
@@ -276,7 +277,7 @@ for p_overlap, figname in zip(p_overlaps, fignames):
     # PLOTTING
     # --------
     # Figure save directory
-    fsd = r'../figures'
+    fsd = r'../figures' + outsfx
     if not os.path.exists(fsd):
         os.makedirs(fsd)
 

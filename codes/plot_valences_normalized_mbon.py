@@ -16,10 +16,11 @@ import statsmodels.api as sm
 
 # General parameters
 extensions = ['png', 'pdf'] # The figure extension
+outsfx = '_inhibition_corrected'  # suffix of the output folders and files of this branch, keeps them apart from master
 shstr = 0.5 # The shock strength
 inhfactor = 15 # The inhibition factor
 learnrate = 0.12 # Learning rate
-ldir = r'../data/model_related/learning_rate_simulations' # data load directory
+ldir = r'../data/model_related/learning_rate_simulations' + outsfx # data load directory
 p_overlaps = [0.3, 0.4] # Expected degree of overlap
 fignames = ['1c', 's2e']
 
@@ -73,7 +74,7 @@ for p_overlap, figname in zip(p_overlaps, fignames):
     # testpairings = [(1, 2), (0, 1), (0, 2)] # The pairings for the TUkey's HSD test
 
     # Figure save directory etc
-    fsd = r'../figures'
+    fsd = r'../figures' + outsfx
     if not os.path.exists(fsd):
         os.makedirs(fsd)
 

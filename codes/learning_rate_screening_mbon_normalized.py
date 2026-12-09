@@ -11,6 +11,7 @@ from sympy.abc import x,y,z
 rng = np.random.default_rng(666) # Set random seed
 
 extensions = ['png', 'pdf'] # Figure save extension
+outsfx = '_inhibition_corrected'  # suffix of the output folders and files of this branch, keeps them apart from master
 
 learnrates = np.linspace(0.06, 0.26, 11) # learning rate specifying the synaptic weight change magnitude.
 # Readjust the first and last entries
@@ -70,7 +71,7 @@ mbub = 1  # The MBON activity upper bound for the solver
 
 # Get the MBON sigmoidal normalization parameters
 # Load the MBON activity normalization parameters - RUN FIRST rate_model_get_summed_KC_activity_different_model_variants to save MBON tuning results.
-loader = np.load(r'../data/model_related/fit_results/MBON_sigmoid_tuning_noisy.npz', allow_pickle=True)
+loader = np.load(f'../data/model_related/fit_results/MBON_sigmoid_tuning_noisy{outsfx}.npz', allow_pickle=True)
 
 # Maximum MBON activities when linear sum of KC activities for a given odor, this considers the average KC-MBON drive at odor offset over 20 different initializations.
 maxmbs = np.array([loader['caloff'].mean(), loader['inoff'].mean(), loader['inmoff'].mean(), loader['inoeoff'].mean()])
@@ -273,7 +274,7 @@ for p_overlap in p_overlaps:
 
             valences[q, j] = np.vstack([valpreds[tarr==stoff], valpredscsm[tarr==stoff]]).T
 
-    savedir = r'../data/model_related/learning_rate_simulations'
+    savedir = r'../data/model_related/learning_rate_simulations' + outsfx
     if not os.path.exists(savedir):
         os.makedirs(savedir)
     filename = 'valences_learning_rate_screening_p_overlap_%.1f_shock_strength_%.2f_inhfactor_%i.npz' %(p_overlap, shstr, inhfactor)
@@ -285,7 +286,7 @@ for p_overlap in p_overlaps:
     # PLOTTING
     # --------
     # Figure save directory etc
-    fsd = r'../figures'
+    fsd = r'../figures' + outsfx
     if not os.path.exists(fsd):
         os.makedirs(fsd)
 
